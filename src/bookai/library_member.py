@@ -1,4 +1,13 @@
+import re
+
 from bookai.book import Book
+
+EMAIL_PATTERN = re.compile(
+    r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+"
+    r"@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*"
+    r"\.[A-Za-z]{2,}$"
+)
 
 
 class LibraryMember:
@@ -16,6 +25,23 @@ class LibraryMember:
 
     def email(self) -> str:
         return self._email
+
+    def is_valid_email(self) -> bool:
+        if EMAIL_PATTERN.fullmatch(self._email) is None:
+            return False
+
+        local_part, domain = self._email.rsplit("@", maxsplit=1)
+        if len(local_part) > 64 or len(domain) > 253:
+            return False
+        if local_part.startswith(".") or local_part.endswith("."):
+            return False
+        if ".." in self._email:
+            return False
+
+        return all(
+            0 < len(label) <= 63 and not label.startswith("-") and not label.endswith("-")
+            for label in domain.split(".")
+        )
 
     def borrowed_books(self) -> list[Book]:
         return self._borrowed_books
