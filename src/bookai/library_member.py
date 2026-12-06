@@ -1,4 +1,13 @@
+import re
+
 from bookai.book import Book
+
+RENTAL_PRICE_PER_BOOK = 2
+
+# labels de domaine sans tiret en début ni en fin, extension de 2 lettres minimum
+_EMAIL_PATTERN = re.compile(
+    r"[a-zA-Z0-9._%+-]+@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}"
+)
 
 
 class LibraryMember:
@@ -17,20 +26,27 @@ class LibraryMember:
     def email(self) -> str:
         return self._email
 
+    def is_valid_email(self) -> bool:
+        return _EMAIL_PATTERN.fullmatch(self._email) is not None
+
     def borrowed_books(self) -> list[Book]:
         return self._borrowed_books
 
     def borrow_book(self, book: Book) -> None:
+        if not book.is_available():
+            raise ValueError(f"le livre « {book.title()} » est déjà emprunté")
         self._borrowed_books.append(book)
         book.borrow()
 
     def return_book(self, book: Book) -> None:
+        if book not in self._borrowed_books:
+            raise ValueError(f"le livre « {book.title()} » n'est pas emprunté par {self._name}")
         self._borrowed_books.remove(book)
         book.return_book()
 
-    def calculator(self) -> int:
-        total = 0
-        for _book in self._borrowed_books:
-            total = total + 2 + (1 / total)
-        # au prix se rajoutera une taxe calculée sur l'inverse du total
-        return total  # pyright: ignore[reportReturnType]
+    def calculator(self) -> float:
+        total = RENTAL_PRICE_PER_BOOK * len(self._borrowed_books)
+        if total == 0:
+            return 0.0
+        # au prix se rajoute une taxe calculée sur l'inverse du total
+        return total + 1 / total
