@@ -1,44 +1,60 @@
 class ISBNValidator:
+    _ISBN10_LENGTH = 10
+    _ISBN10_MODULUS = 11
+    _ISBN10_X_VALUE = 10
+
+    _ISBN13_LENGTH = 13
+    _ISBN13_MODULUS = 10
+    _ISBN13_PREFIXES = ("978", "979")
+    _ISBN13_WEIGHTS = (1, 3)
+
     @staticmethod
-    def is_valid_isbn10(isbn: str | None) -> bool:
+    def _normalize(isbn: str | None) -> str | None:
         if not isinstance(isbn, str):
+            return None
+        return isbn.replace("-", "")
+
+    @classmethod
+    def is_valid_isbn10(cls, isbn: str | None) -> bool:
+        value = cls._normalize(isbn)
+        if value is None or len(value) != cls._ISBN10_LENGTH:
             return False
 
-        value = isbn.replace("-", "")
-        if len(value) != 10 or not value[:9].isascii() or not value[:9].isdigit():
+        body = value[:-1]
+        if not body.isascii() or not body.isdigit():
             return False
 
-        check_character = value[9].upper()
+        check_character = value[-1].upper()
         if check_character == "X":
-            check_digit = 10
+            check_digit = cls._ISBN10_X_VALUE
         elif check_character.isascii() and check_character.isdigit():
             check_digit = int(check_character)
         else:
             return False
 
         checksum = sum(
-            int(digit) * (10 - index)
-            for index, digit in enumerate(value[:9])
+            int(digit) * (cls._ISBN10_LENGTH - index) for index, digit in enumerate(body)
         )
-        return (checksum + check_digit) % 11 == 0
+        return (checksum + check_digit) % cls._ISBN10_MODULUS == 0
 
-    @staticmethod
-    def is_valid_isbn13(isbn: str | None) -> bool:
-        if not isinstance(isbn, str):
-            return False
-
-        digits = isbn.replace("-", "")
+    @classmethod
+    def is_valid_isbn13(cls, isbn: str | None) -> bool:
+        digits = cls._normalize(isbn)
         if (
-            len(digits) != 13
+            digits is None
+            or len(digits) != cls._ISBN13_LENGTH
             or not digits.isascii()
             or not digits.isdigit()
-            or not digits.startswith(("978", "979"))
+            or not digits.startswith(cls._ISBN13_PREFIXES)
         ):
             return False
 
+        body = digits[:-1]
         checksum = sum(
-            int(digit) * (1 if index % 2 == 0 else 3)
-            for index, digit in enumerate(digits[:12])
+            int(digit) * cls._ISBN13_WEIGHTS[index % len(cls._ISBN13_WEIGHTS)]
+            for index, digit in enumerate(body)
         )
-        expected_check_digit = (10 - checksum % 10) % 10
-        return expected_check_digit == int(digits[12])
+        expected_check_digit = (
+            cls._ISBN13_MODULUS - checksum % cls._ISBN13_MODULUS
+        ) % cls._ISBN13_MODULUS
+        return expected_check_digit == int(digits[-1])
