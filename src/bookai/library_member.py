@@ -1,4 +1,15 @@
+import re
+
 from bookai.book import Book
+
+# Partie locale : lettres, chiffres et . _ % + -
+# Domaine : labels de 1 à 63 caractères, sans tiret au début ni à la fin,
+# séparés par des points, terminés par une extension d'au moins 2 lettres.
+EMAIL_PATTERN = re.compile(
+    r"^[A-Za-z0-9._%+-]+"
+    r"@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+"
+    r"[A-Za-z]{2,}$"
+)
 
 
 class LibraryMember:
@@ -21,12 +32,18 @@ class LibraryMember:
         return self._borrowed_books
 
     def borrow_book(self, book: Book) -> None:
+        if not book.is_available():
+            raise ValueError(f"Le livre « {book.title()} » est déjà emprunté")
         self._borrowed_books.append(book)
         book.borrow()
 
     def return_book(self, book: Book) -> None:
         self._borrowed_books.remove(book)
         book.return_book()
+
+    @staticmethod
+    def is_valid_email(email: str) -> bool:
+        return EMAIL_PATTERN.fullmatch(email) is not None
 
     def calculator(self) -> int:
         total = 0
