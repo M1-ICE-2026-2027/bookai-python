@@ -18,3 +18,11 @@ class Library:
 
     def members(self) -> list[LibraryMember]:
         return self._members
+
+    def search_book_by_title(self, title: str) -> list[Book]:
+        search_title = title.strip().lower()
+        return [
+            book
+            for book in self._books
+            if search_title in book.title().lower()
+        ]
