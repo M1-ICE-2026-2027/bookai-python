@@ -18,3 +18,8 @@ class Library:
 
     def members(self) -> list[LibraryMember]:
         return self._members
+
+    def search_book_by_title(self, title: str) -> list[Book]:
+        """Return all copies with this full title, ignoring case."""
+        query = title.casefold()
+        return [book for book in self._books if book.title().casefold() == query]
