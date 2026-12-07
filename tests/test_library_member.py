@@ -1,6 +1,30 @@
+import pytest
 
 from bookai.book import Book
 from bookai.library_member import LibraryMember
+
+
+@pytest.mark.parametrize(
+    "email",
+    [
+        "not-an-email",
+        "ada@localhost",
+        "ada..lovelace@example.com",
+        "ada@-example.com",
+        "ada@example-.com",
+        "ada@example.123",
+        "ada@" + "a" * 64 + ".com",
+    ],
+)
+def test_member_rejects_invalid_email(email: str) -> None:
+    with pytest.raises(ValueError, match="email must be a valid email address"):
+        LibraryMember("member-1", "Ada Lovelace", email)
+
+
+def test_member_accepts_idn_domain_in_punycode() -> None:
+    member = LibraryMember("member-1", "Ada Lovelace", "ada@xn--bcher-kva.xn--p1ai")
+
+    assert member.email() == "ada@xn--bcher-kva.xn--p1ai"
 
 
 def test_member_metadata_and_initial_borrowed_books() -> None:
