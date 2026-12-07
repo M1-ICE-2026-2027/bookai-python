@@ -1,4 +1,4 @@
-from src.bookai.book import Book
+from bookai.book import Book
 
 
 def test_book_metadata_and_initial_availability() -> None:
