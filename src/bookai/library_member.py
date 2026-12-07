@@ -21,6 +21,8 @@ class LibraryMember:
         return self._borrowed_books
 
     def borrow_book(self, book: Book) -> None:
+        if not book.is_available():
+            raise ValueError(f"Le livre « {book.title()} » est déjà emprunté")
         self._borrowed_books.append(book)
         book.borrow()
 
