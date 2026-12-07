@@ -77,3 +77,49 @@ def test_calculator_with_one_book_costs_two_euros(member: LibraryMember, book: B
     member.borrow_book(book)
 
     assert member.calculator() == 2
+
+
+@pytest.mark.parametrize(
+    "email",
+    [
+        "ada.lovelace@example.com",
+        "ada+bookai@example.com",
+        "a_b-c%d@mail.example.co.uk",
+        "x@sub-domain.example.fr",
+        "ADA@EXAMPLE.COM",
+    ],
+)
+def test_valid_email_is_accepted(email: str) -> None:
+    result = LibraryMember.is_valid_email(email)
+
+    assert result
+
+
+@pytest.mark.parametrize(
+    "email",
+    [
+        "",
+        "ada.example.com",  # pas de @
+        "ada@@example.com",
+        "@example.com",  # partie locale vide
+        "ada@",  # domaine vide
+        "ada@localhost",  # pas d'extension
+        "ada@example.c",  # extension d'une seule lettre
+        "ada@example.c0m",  # chiffre dans l'extension
+        ".ada@example.com",  # point au début
+        "ada.@example.com",  # point à la fin de la partie locale
+        "ada..lovelace@example.com",  # deux points de suite
+        "ada@-example.com",  # label qui commence par un tiret
+        "ada@example-.com",  # label qui finit par un tiret
+        "ada@exa_mple.com",  # _ interdit dans le domaine
+        "ada@example..com",  # label vide
+        "ada lovelace@example.com",  # espace
+        "a" * 65 + "@example.com",  # partie locale > 64 caractères
+        "ada@" + "a" * 64 + ".com",  # label > 63 caractères
+        "ada@" + ("a" * 60 + ".") * 5 + "com",  # domaine > 253 caractères
+    ],
+)
+def test_invalid_email_is_rejected(email: str) -> None:
+    result = LibraryMember.is_valid_email(email)
+
+    assert not result
