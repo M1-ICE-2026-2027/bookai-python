@@ -1,7 +1,11 @@
 from bookai.book import Book
+from bookai.email_validator import EmailValidator
 
 class LibraryMember :
   def __init__(self, member_id: str, name: str, email: str) -> None :
+    if not EmailValidator.is_valid(email) :
+      raise ValueError(f"Invalid email: '{email}'")
+    
     self._member_id = member_id
     self._name = name
     self._email = email

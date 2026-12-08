@@ -14,6 +14,10 @@ def book() -> Book :
 def other_book() -> Book :
   return Book("1984", "George Orwell", 1949, "978-0451524935")
 
+def test_constructor_with_invalid_email_raises() -> None :
+  with pytest.raises(ValueError) :
+    LibraryMember("M001", "Hani", "hani@example")
+
 def test_constructor_sets_attributes(member: LibraryMember) -> None :
   assert member.member_id() == "M001"
   assert member.name() == "Hani Winter"
