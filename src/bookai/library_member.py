@@ -1,4 +1,17 @@
+import re
+
 from bookai.book import Book
+
+# Partie locale : lettres, chiffres et . _ % + -
+# Domaine : une ou plusieurs parties séparées par des points. Chaque partie
+# commence et finit par une lettre ou un chiffre, peut contenir des tirets au
+# milieu et fait au plus 63 caractères. L'extension finale (.fr, .com…) a au
+# moins 2 lettres.
+EMAIL_PATTERN = re.compile(
+    r"^[A-Za-z0-9._%+-]+"
+    r"@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+"
+    r"[A-Za-z]{2,}$"
+)
 
 
 class LibraryMember:
@@ -16,6 +29,10 @@ class LibraryMember:
 
     def email(self) -> str:
         return self._email
+
+    @staticmethod
+    def is_valid_email(email: str) -> bool:
+        return EMAIL_PATTERN.fullmatch(email) is not None
 
     def borrowed_books(self) -> list[Book]:
         return self._borrowed_books

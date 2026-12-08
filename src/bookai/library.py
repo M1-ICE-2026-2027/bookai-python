@@ -18,3 +18,8 @@ class Library:
 
     def members(self) -> list[LibraryMember]:
         return self._members
+
+    def search_book_by_title(self, title: str) -> list[Book]:
+        """Renvoie les livres dont le titre contient `title`, sans tenir compte des majuscules."""
+        searched = title.casefold()
+        return [book for book in self._books if searched in book.title().casefold()]
