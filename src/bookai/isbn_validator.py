@@ -28,7 +28,8 @@ class ISBNFormat :
 class ISBNValidator :
   ISBN10 = ISBNFormat(r"\d{9}[\dX]", weights = range(10, 0, -1), modulus = 11)
   ISBN13 = ISBNFormat(r"97[89]\d{10}", weights = (1, 3) * 6 + (1,), modulus = 10)
+  FORMATS = (ISBN10, ISBN13)
 
   @staticmethod
   def is_valid(isbn: str) -> bool :
-    return ISBNValidator.ISBN10.is_valid(isbn) or ISBNValidator.ISBN13.is_valid(isbn)
+    return any(isbn_format.is_valid(isbn) for isbn_format in ISBNValidator.FORMATS)
