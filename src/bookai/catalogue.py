@@ -1,3 +1,4 @@
+import sqlite3
 from decimal import Decimal
 
 
@@ -5,15 +6,22 @@ class LivreInconnuError(Exception):
     pass
 
 
-# Faux accès base de données : ces prix sont en dur, à remplacer par une vraie requête.
-_PRIX_EN_BASE: dict[str, Decimal] = {
-    "111": Decimal("12.50"),
-    "222": Decimal("9.90"),
-    "333": Decimal("15.00"),
-}
+# Base SQLite en mémoire : elle repart de zéro à chaque lancement du programme.
+# SQLite ne connaît pas Decimal : les prix sont stockés en texte pour ne pas perdre de précision.
+_CONNEXION = sqlite3.connect(":memory:")
+_CONNEXION.execute("CREATE TABLE livre (isbn TEXT PRIMARY KEY, prix TEXT NOT NULL)")
+_CONNEXION.executemany(
+    "INSERT INTO livre (isbn, prix) VALUES (?, ?)",
+    [("111", "12.50"), ("222", "9.90"), ("333", "15.00")],
+)
+
+
+def ajouter_livre(isbn: str, prix: Decimal) -> None:
+    _CONNEXION.execute("INSERT INTO livre (isbn, prix) VALUES (?, ?)", (isbn, str(prix)))
 
 
 def prix_du_livre(isbn: str) -> Decimal:
-    if isbn not in _PRIX_EN_BASE:
+    ligne = _CONNEXION.execute("SELECT prix FROM livre WHERE isbn = ?", (isbn,)).fetchone()
+    if ligne is None:
         raise LivreInconnuError(isbn)
-    return _PRIX_EN_BASE[isbn]
+    return Decimal(ligne[0])
