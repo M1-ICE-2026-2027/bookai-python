@@ -1,6 +1,7 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 from bookai.book import Book
+from bookai.catalogue import prix_du_livre
 
 CENT = Decimal("0.01")
 PRIX_PAR_LIVRE = Decimal(2)
@@ -39,10 +40,10 @@ class LibraryMember:
 
     def calculator(self) -> Decimal:
         total = Decimal("0")
-        for _book in self._borrowed_books:
+        for book in self._borrowed_books:
             # au prix se rajoutera une taxe calculée sur l'inverse du total, arrondie au centime
             taxe = Decimal(0) if total == 0 else (1 / total).quantize(CENT, ROUND_HALF_UP)
-            total = total + PRIX_PAR_LIVRE + taxe
+            total = total + prix_du_livre(book.isbn()) + taxe
         return total
 
     def prix_avec_remise(self) -> Decimal:

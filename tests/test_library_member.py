@@ -1,10 +1,13 @@
 from decimal import Decimal
 
+import pytest
+
 from bookai.book import Book
+from bookai.catalogue import LivreInconnuError
 from bookai.library_member import LibraryMember
 
-# Règle : chaque livre emprunté ajoute 2 EUR, plus une taxe égale à l'inverse
-# du total courant, arrondie au centime (0 quand le total vaut encore 0).
+# Règle : chaque livre emprunté ajoute son prix (prix_du_livre), plus une taxe égale
+# à l'inverse du total courant, arrondie au centime (0 quand le total vaut encore 0).
 
 
 def make_member() -> LibraryMember:
@@ -21,44 +24,40 @@ def test_calculator_without_borrowed_books_is_zero() -> None:
     assert member.calculator() == Decimal("0")
 
 
-def test_calculator_first_book_costs_2_with_no_tax() -> None:
-    # total = 0 : la taxe vaut 0, donc 0 + 2 = 2
+def test_calculator_first_book_costs_its_price_with_no_tax() -> None:
+    # total = 0 : la taxe vaut 0, donc 0 + 12.50 = 12.50
     member = make_member()
     member.borrow_book(make_book("111"))
 
-    assert member.calculator() == Decimal("2")
+    assert member.calculator() == Decimal("12.50")
 
 
-def test_calculator_second_book_adds_2_and_tax_on_first_total() -> None:
-    # après le 1er livre, total = 2 ; taxe = 1/2 = 0.50 ; total = 2 + 2 + 0.50
+def test_calculator_second_book_adds_its_price_and_tax_on_first_total() -> None:
+    # après le 1er livre, total = 12.50 ; taxe = 1/12.50 = 0.08 ; total = 12.50 + 9.90 + 0.08
     member = make_member()
     member.borrow_book(make_book("111"))
     member.borrow_book(make_book("222"))
 
-    assert member.calculator() == Decimal("4.50")
+    assert member.calculator() == Decimal("22.48")
 
 
 def test_calculator_third_book_rounds_tax_to_cents() -> None:
-    # après le 2e livre, total = 4.50 ; taxe = 1/4.50 = 0.2222… -> 0.22
-    # troisième livre : 4.50 + 2 + 0.22 = 6.72
+    # après le 2e livre, total = 22.48 ; taxe = 1/22.48 = 0.0444… -> 0.04
+    # troisième livre : 22.48 + 15.00 + 0.04 = 37.52
     member = make_member()
     member.borrow_book(make_book("111"))
     member.borrow_book(make_book("222"))
     member.borrow_book(make_book("333"))
 
-    assert member.calculator() == Decimal("6.72")
+    assert member.calculator() == Decimal("37.52")
 
 
-def test_calculator_fourth_book_rounds_tax_to_cents() -> None:
-    # après le 3e livre, total = 6.72 ; taxe = 1/6.72 = 0.1488… -> 0.15
-    # quatrième livre : 6.72 + 2 + 0.15 = 8.87
+def test_calculator_unknown_isbn_raises() -> None:
     member = make_member()
-    member.borrow_book(make_book("111"))
-    member.borrow_book(make_book("222"))
-    member.borrow_book(make_book("333"))
-    member.borrow_book(make_book("444"))
+    member.borrow_book(make_book("999"))
 
-    assert member.calculator() == Decimal("8.87")
+    with pytest.raises(LivreInconnuError):
+        member.calculator()
 
 
 # Règle inventée pour l'exercice : les 3 premiers livres coûtent 2 EUR,
