@@ -40,6 +40,37 @@ jobs:
       - run: uv sync --locked
       - run: uv run pytest
 
+  mutation:
+    # Signale les mutants survivants sans bloquer la PR.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Mutation testing
+        run: |
+          uv run mutmut run
+          uv run mutmut export-cicd-stats
+      - name: Rapport
+        run: |
+          uv run python scripts/mutation_report.py > mutation-report.md
+          cat mutation-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Commentaire sur la PR
+        # Les PR venant d'un fork n'ont pas le droit d'écrire : le rapport reste dans le résumé.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment "${{ github.event.pull_request.number }}" --body-file mutation-report.md --edit-last --create-if-none
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutation
+          path: mutants/mutmut-cicd-stats.json
+
   build:
     needs: [lint, test]
     runs-on: ubuntu-latest
