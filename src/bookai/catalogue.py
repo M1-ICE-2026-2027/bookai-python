@@ -1,27 +1,14 @@
-import sqlite3
+"""Le port du catalogue : ce dont le calcul de prix a besoin (bloc 8)."""
+
 from decimal import Decimal
+from typing import Protocol
 
 
 class LivreInconnuError(Exception):
     pass
 
 
-# Base SQLite en mémoire : elle repart de zéro à chaque lancement du programme.
-# SQLite ne connaît pas Decimal : les prix sont stockés en texte pour ne pas perdre de précision.
-_CONNEXION = sqlite3.connect(":memory:")
-_CONNEXION.execute("CREATE TABLE livre (isbn TEXT PRIMARY KEY, prix TEXT NOT NULL)")
-_CONNEXION.executemany(
-    "INSERT INTO livre (isbn, prix) VALUES (?, ?)",
-    [("111", "12.50"), ("222", "9.90"), ("333", "15.00")],
-)
+class Catalogue(Protocol):
+    """Ce dont le calcul de prix a besoin : donner le prix d'un livre."""
 
-
-def ajouter_livre(isbn: str, prix: Decimal) -> None:
-    _CONNEXION.execute("INSERT INTO livre (isbn, prix) VALUES (?, ?)", (isbn, str(prix)))
-
-
-def prix_du_livre(isbn: str) -> Decimal:
-    ligne = _CONNEXION.execute("SELECT prix FROM livre WHERE isbn = ?", (isbn,)).fetchone()
-    if ligne is None:
-        raise LivreInconnuError(isbn)
-    return Decimal(ligne[0])
+    def prix_du_livre(self, isbn: str) -> Decimal: ...
