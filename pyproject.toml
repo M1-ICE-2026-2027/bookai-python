@@ -6,7 +6,15 @@ requires-python = ">=3.12"
 dependencies = []
 
 [dependency-groups]
-dev = ["pyright>=1.1.390", "pytest>=8.3", "ruff>=0.8"]
+dev = [
+    "dependency-injector>=4.46",
+    "mutmut>=3.10.0",
+    "punq>=0.7",
+    "pyright>=1.1.390",
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "wireup>=2.0",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -29,3 +37,11 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "C4", "RUF", "PT", "ANN", "
 include = ["src", "tests"]
 typeCheckingMode = "strict"
 pythonVersion = "3.12"
+
+[tool.mutmut]
+source_paths = ["src/bookai/"]
+# Les racines de composition avec conteneur sont des exemples du cours, hors mesure.
+do_not_mutate = ["src/bookai/conteneurs/*"]
+pytest_add_cli_args_test_selection = ["tests/"]
+# L'autowiring lit les signatures des constructeurs, que mutmut remplace par des enveloppes.
+pytest_add_cli_args = ["--ignore=tests/test_conteneurs.py"]
