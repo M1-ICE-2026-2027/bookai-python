@@ -52,3 +52,40 @@ Elle contient trois jobs :
 Chaque job démarre sur une machine vide : il récupère le code, installe les dépendances avec `uv sync --locked`, puis lance ses commandes. L'option `--locked` fait échouer la CI si `uv.lock` n'est pas à jour avec `pyproject.toml`.
 
 Une pull request peut être fusionnée quand les checks sont verts. Pour voir la cause d'un échec, ouvrez l'onglet **Checks** de la PR, puis le job rouge. Reproduisez ensuite la commande en échec en local.
+
+## Branche de cours : blocs 5 à 11, refactoring du catalogue et de la tarification
+
+Cette branche accompagne les blocs 5 à 11 du cours (cohésion, dépendances, injection, abstractions, découplage, testabilité, catégories de tests).
+Elle part de `feat/prix-sqlite` et garde les `str` et les `Decimal`. Les commits suivent le cours :
+
+| Commit | Bloc | Ce qu'il fait |
+|--------|------|---------------|
+| 1 | 5 à 10 | extrait `CalculateurDePrix`, crée le port `Catalogue`, deux adaptateurs, la racine de composition ; tests avec doublures, tests sociaux, test de contrat ; ajoute `mutmut` |
+| 2 | 11 | ajoute les tests de `Book` et `Library` (PR #18), `match="999"`, le test d'arrondi sur une égalité |
+| 3 | 7 | ajoute les racines de composition avec conteneur (`dependency-injector`, `punq`, `wireup`) |
+
+| Fichier | Ce qu'il montre | Bloc |
+|---------|-----------------|------|
+| `src/bookai/tarif.py` | `CalculateurDePrix` et `total_avec_remise`, extraits de `LibraryMember` | 5 |
+| `src/bookai/catalogue.py` | le port `Catalogue` (`Protocol`) et `LivreInconnuError` | 8 |
+| `src/bookai/catalogue_sqlite.py` | l'adaptateur SQLite : le seul module qui importe `sqlite3` | 7, 8 |
+| `src/bookai/catalogue_memoire.py` | le fake en mémoire | 10 |
+| `src/bookai/composition.py` | la racine de composition écrite à la main | 7 |
+| `src/bookai/conteneurs/` | la même racine avec `dependency-injector`, `punq`, puis les durées de vie avec `wireup` | 7 |
+| `tests/test_tarif.py` | bouchon, espion, mock, tests sociaux | 10, 11 |
+| `tests/test_catalogue_contrat.py` | le test de contrat sur le fake et sur SQLite, et le catalogue qui triche (`xfail` strict) | 8, 10 |
+| `tests/test_composition.py` | le test d'assemblage (intégration) | 11 |
+| `tests/test_conteneurs.py` | les racines avec conteneur donnent le même calcul | 7 |
+
+Lire le diff : `git diff feat/prix-sqlite...cours/blocs-5-11-refactoring-catalogue-tarification`.
+
+### Test de mutation
+
+`uv run mutmut run` donne, sur `src/bookai/` hors `conteneurs/` :
+
+| État | Mutants | Tués | Survivants | Sans test |
+|------|--------:|-----:|-----------:|----------:|
+| commit 1 | 106 | 70 | 22 | 14 |
+| commit 2 | 106 | 93 | 13 | 0 |
+
+Les tests des conteneurs sont exclus de la mesure : l'autowiring lit les signatures des constructeurs, que `mutmut` remplace par des enveloppes.
