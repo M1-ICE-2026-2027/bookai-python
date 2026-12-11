@@ -100,5 +100,12 @@ def test_total_troisieme_livre_arrondit_la_taxe_au_centime() -> None:
 def test_total_isbn_inconnu_leve_une_erreur() -> None:
     calculateur = CalculateurDePrix(catalogue_de_reference())
 
-    with pytest.raises(LivreInconnuError):
+    with pytest.raises(LivreInconnuError, match="999"):
         calculateur.total([livre("999")])
+
+
+def test_total_arrondit_la_taxe_vers_le_haut_sur_une_egalite() -> None:
+    # 1 / 8 = 0.125 : ROUND_HALF_UP donne 0.13, l'arrondi au pair donnerait 0.12
+    calculateur = CalculateurDePrix(CatalogueBouchon("8"))
+
+    assert calculateur.total([livre("a"), livre("b")]) == Decimal("16.13")

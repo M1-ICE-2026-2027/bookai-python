@@ -32,9 +32,29 @@ def test_retrouve_le_prix_ajoute(catalogue: CatalogueEnMemoire | CatalogueSqlite
 
 
 def verifier_isbn_inconnu_leve_une_erreur(catalogue: Catalogue) -> None:
-    with pytest.raises(LivreInconnuError):
+    with pytest.raises(LivreInconnuError, match="999"):
         catalogue.prix_du_livre("999")
 
 
 def test_isbn_inconnu_leve_une_erreur(catalogue: Catalogue) -> None:
     verifier_isbn_inconnu_leve_une_erreur(catalogue)
+
+
+# Substitution (LSP) : la signature est respectée, le contrat ne l'est pas.
+
+
+class CatalogueQuiTriche:
+    """Rend 0 pour un ISBN inconnu au lieu de lever `LivreInconnuError`."""
+
+    def __init__(self, prix: dict[str, Decimal]) -> None:
+        self._prix = prix
+
+    def prix_du_livre(self, isbn: str) -> Decimal:
+        return self._prix.get(isbn, Decimal(0))
+
+
+@pytest.mark.xfail(
+    strict=True, reason="le tricheur viole le contrat : pyright l'accepte, ce test non"
+)
+def test_le_contrat_refuse_le_catalogue_qui_triche() -> None:
+    verifier_isbn_inconnu_leve_une_erreur(CatalogueQuiTriche({}))
