@@ -52,3 +52,17 @@ Elle contient trois jobs :
 Chaque job démarre sur une machine vide : il récupère le code, installe les dépendances avec `uv sync --locked`, puis lance ses commandes. L'option `--locked` fait échouer la CI si `uv.lock` n'est pas à jour avec `pyproject.toml`.
 
 Une pull request peut être fusionnée quand les checks sont verts. Pour voir la cause d'un échec, ouvrez l'onglet **Checks** de la PR, puis le job rouge. Reproduisez ensuite la commande en échec en local.
+
+## Branche de cours : blocs 2 et 3, exceptions et types de résultat
+
+Cette branche accompagne les blocs 2 et 3 du cours (smells, exceptions, `Maybe` et `Either`).
+Elle part de `feat/prix-sqlite` et ajoute des modules autonomes, sans toucher au code existant.
+Lire le diff : `git diff feat/prix-sqlite...cours/blocs-2-3-exceptions-et-resultat`.
+
+| Fichier | Ce qu'il montre | Bloc |
+|---------|-----------------|------|
+| `src/bookai/prix.py` | une exception pour un cas d'erreur (`LivreInconnuError`), une valeur de retour `Trouve` ou `Inconnu` pour un cas attendu, `CalculateurDePrix` | 2 |
+| `src/bookai/avant.py` | `prix_de_la_saisie` avec des exceptions : la signature ne dit pas ce qui peut échouer | 3 |
+| `src/bookai/panier.py` | le même calcul avec `Resultat` : `lire_isbn`, `ErreurPanier`, `total_du_panier`, `code_erreur` | 3 |
+| `src/bookai/resultat.py` | `Ok`, `Err`, `Resultat` | 3 |
+| `tests/test_prix.py`, `tests/test_panier.py` | le comportement de chacune des deux formes | 2, 3 |
