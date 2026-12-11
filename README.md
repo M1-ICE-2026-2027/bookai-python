@@ -61,7 +61,7 @@ Lire le diff : `git diff feat/prix-sqlite...cours/blocs-2-3-exceptions-et-result
 
 | Fichier | Ce qu'il montre | Bloc |
 |---------|-----------------|------|
-| `src/bookai/prix.py` | une exception pour un cas d'erreur (`LivreInconnuError`), une valeur de retour `Trouve` ou `Inconnu` pour un cas attendu, `CalculateurDePrix` | 2 |
+| `src/bookai/prix.py` | une exception pour un cas d'erreur (`LivreInconnuError`), une valeur de retour `Trouve` ou `Inconnu` pour un cas attendu, `CalculateurDePrix` | 2, 3 |
 | `src/bookai/avant.py` | `prix_de_la_saisie` avec des exceptions : la signature ne dit pas ce qui peut échouer | 3 |
 | `src/bookai/panier.py` | le même calcul avec `Resultat` : `lire_isbn`, `ErreurPanier`, `total_du_panier`, `code_erreur` | 3 |
 | `src/bookai/resultat.py` | `Ok`, `Err`, `Resultat` | 3 |
