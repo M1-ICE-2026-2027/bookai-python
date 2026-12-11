@@ -52,3 +52,19 @@ Elle contient trois jobs :
 Chaque job démarre sur une machine vide : il récupère le code, installe les dépendances avec `uv sync --locked`, puis lance ses commandes. L'option `--locked` fait échouer la CI si `uv.lock` n'est pas à jour avec `pyproject.toml`.
 
 Une pull request peut être fusionnée quand les checks sont verts. Pour voir la cause d'un échec, ouvrez l'onglet **Checks** de la PR, puis le job rouge. Reproduisez ensuite la commande en échec en local.
+
+## Branche de cours : bloc 4, typage fort
+
+Cette branche accompagne le bloc 4 du cours (« Typage fort et smells »). Elle part de `feat/prix-sqlite`.
+Lire le diff : `git diff feat/prix-sqlite...cours/bloc-4-typage-fort`.
+
+| Fichier | Ce qu'il montre |
+|---------|-----------------|
+| `src/bookai/resultat.py` | `Ok`, `Err` et `Resultat` (bloc 3), avec `map`, `and_then`, `filter` |
+| `src/bookai/valeurs.py` | `Isbn` et `MemberId` (`NewType`), `Prix` (objet-valeur), `lire_prix` |
+| `src/bookai/book.py` | l'état d'un livre en union `Disponible \| Emprunte(par)` ; `emprunter` rend un `Resultat` |
+| `src/bookai/library_member.py` | `borrowed_books()` rend une `Sequence` en lecture seule ; `# pyright: reportUnusedCallResult=true` |
+| `src/bookai/erreurs_panier.py` | `match` avec `case _` et `match` gardé par `assert_never` |
+| `tests/test_valeurs.py`, `tests/test_book.py` | les invariants testés |
+
+Les blocs 5 à 11 gardent les `str` et les `Decimal` : leur code est sur la branche `cours/blocs-5-11-refactoring-catalogue-tarification`.
