@@ -5,17 +5,18 @@ import pytest
 from bookai.book import Book
 from bookai.catalogue import LivreInconnuError
 from bookai.library_member import LibraryMember
+from bookai.valeurs import Isbn, MemberId
 
 # Règle : chaque livre emprunté ajoute son prix (prix_du_livre), plus une taxe égale
 # à l'inverse du total courant, arrondie au centime (0 quand le total vaut encore 0).
 
 
 def make_member() -> LibraryMember:
-    return LibraryMember("m1", "Alice", "alice@example.com")
+    return LibraryMember(MemberId("m1"), "Alice", "alice@example.com")
 
 
 def make_book(isbn: str) -> Book:
-    return Book("Titre", "Auteur", 2000, isbn)
+    return Book("Titre", "Auteur", 2000, Isbn(isbn))
 
 
 def test_calculator_without_borrowed_books_is_zero() -> None:

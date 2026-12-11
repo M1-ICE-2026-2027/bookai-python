@@ -1,7 +1,11 @@
+# pyright: reportUnusedCallResult=true
+from collections.abc import Sequence
 from decimal import ROUND_HALF_UP, Decimal
 
-from bookai.book import Book
+from bookai.book import Book, DejaEmprunte, Emprunte
 from bookai.catalogue import prix_du_livre
+from bookai.resultat import Ok, Resultat
+from bookai.valeurs import MemberId
 
 CENT = Decimal("0.01")
 PRIX_PAR_LIVRE = Decimal(2)
@@ -10,14 +14,14 @@ FACTEUR_LIVRE_APRES_REMISE = Decimal("0.5")
 
 
 class LibraryMember:
-    def __init__(self, member_id: str, name: str, email: str) -> None:
+    def __init__(self, member_id: MemberId, name: str, email: str) -> None:
 
         self._member_id = member_id
         self._name = name
         self._email = email
         self._borrowed_books: list[Book] = []
 
-    def member_id(self) -> str:
+    def member_id(self) -> MemberId:
 
         return self._member_id
 
@@ -27,12 +31,14 @@ class LibraryMember:
     def email(self) -> str:
         return self._email
 
-    def borrowed_books(self) -> list[Book]:
-        return self._borrowed_books
+    def borrowed_books(self) -> Sequence[Book]:
+        return tuple(self._borrowed_books)
 
-    def borrow_book(self, book: Book) -> None:
-        self._borrowed_books.append(book)
-        book.borrow()
+    def borrow_book(self, book: Book) -> Resultat[Emprunte, DejaEmprunte]:
+        resultat = book.emprunter(self._member_id)
+        if isinstance(resultat, Ok):
+            self._borrowed_books.append(book)
+        return resultat
 
     def return_book(self, book: Book) -> None:
         self._borrowed_books.remove(book)

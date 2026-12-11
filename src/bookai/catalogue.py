@@ -1,6 +1,8 @@
 import sqlite3
 from decimal import Decimal
 
+from bookai.valeurs import Isbn, Prix
+
 
 class LivreInconnuError(Exception):
     pass
@@ -16,11 +18,11 @@ _CONNEXION.executemany(
 )
 
 
-def ajouter_livre(isbn: str, prix: Decimal) -> None:
-    _CONNEXION.execute("INSERT INTO livre (isbn, prix) VALUES (?, ?)", (isbn, str(prix)))
+def ajouter_livre(isbn: Isbn, prix: Prix) -> None:
+    _CONNEXION.execute("INSERT INTO livre (isbn, prix) VALUES (?, ?)", (isbn, str(prix.montant)))
 
 
-def prix_du_livre(isbn: str) -> Decimal:
+def prix_du_livre(isbn: Isbn) -> Decimal:
     ligne = _CONNEXION.execute("SELECT prix FROM livre WHERE isbn = ?", (isbn,)).fetchone()
     if ligne is None:
         raise LivreInconnuError(isbn)
