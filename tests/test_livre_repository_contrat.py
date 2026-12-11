@@ -6,11 +6,16 @@ from collections.abc import Callable
 import pytest
 
 from bookai.book import Book
-from bookai.catalogue import LivreInconnuError
 from bookai.emprunter_un_livre import EmprunterUnLivre
-from bookai.livre_repository import LivreDejaPresentError, LivreRepository
+from bookai.livre_repository import (
+    LivreAbsent,
+    LivreDejaPresent,
+    LivreRepository,
+    PersistanceIndisponible,
+)
 from bookai.livre_repository_memoire import LivreRepositoryEnMemoire
-from bookai.livre_repository_sqlite import LivreRepositorySqlite
+from bookai.livre_repository_sqlite import LivreRepositorySqlite, creer_schema
+from bookai.resultat import Err, Ok
 
 
 def fabrique_en_memoire() -> LivreRepository:
@@ -18,7 +23,9 @@ def fabrique_en_memoire() -> LivreRepository:
 
 
 def fabrique_sqlite() -> LivreRepository:
-    return LivreRepositorySqlite(sqlite3.connect(":memory:"))
+    connexion = sqlite3.connect(":memory:")
+    assert isinstance(creer_schema(connexion), Ok)
+    return LivreRepositorySqlite(connexion)
 
 
 @pytest.fixture(params=[fabrique_en_memoire, fabrique_sqlite], ids=["fake", "sqlite"])
@@ -36,8 +43,9 @@ def test_retrouve_le_livre_ajoute(livres: LivreRepository) -> None:
 
     trouve = livres.trouver("111")
 
-    assert trouve is not None
-    assert (trouve.title(), trouve.author(), trouve.year(), trouve.is_available()) == (
+    assert isinstance(trouve, Ok)
+    livre = trouve.valeur
+    assert (livre.title(), livre.author(), livre.year(), livre.is_available()) == (
         "Dune",
         "Herbert",
         1965,
@@ -45,66 +53,85 @@ def test_retrouve_le_livre_ajoute(livres: LivreRepository) -> None:
     )
 
 
-def test_isbn_absent_rend_none(livres: LivreRepository) -> None:
-    assert livres.trouver("999") is None
+def test_ajouter_rend_le_livre_ajoute(livres: LivreRepository) -> None:
+    resultat = livres.ajouter(dune())
+
+    assert isinstance(resultat, Ok)
+    assert resultat.valeur.isbn() == "111"
 
 
-def test_ajouter_deux_fois_le_meme_isbn_leve_une_erreur(livres: LivreRepository) -> None:
+def test_isbn_absent_rend_une_erreur(livres: LivreRepository) -> None:
+    assert livres.trouver("999") == Err(LivreAbsent("999"))
+
+
+def test_ajouter_deux_fois_le_meme_isbn_rend_une_erreur(livres: LivreRepository) -> None:
     livres.ajouter(dune())
 
-    with pytest.raises(LivreDejaPresentError, match="111"):
-        livres.ajouter(dune())
+    assert livres.ajouter(dune()) == Err(LivreDejaPresent("111"))
 
 
 def test_lister_rend_les_livres_par_isbn(livres: LivreRepository) -> None:
     livres.ajouter(Book("B", "x", 2000, "222"))
     livres.ajouter(dune())
 
-    assert [livre.isbn() for livre in livres.lister()] == ["111", "222"]
+    resultat = livres.lister()
+
+    assert isinstance(resultat, Ok)
+    assert [livre.isbn() for livre in resultat.valeur] == ["111", "222"]
 
 
 def test_mettre_a_jour_conserve_l_etat(livres: LivreRepository) -> None:
     livres.ajouter(dune())
-    livre = livres.trouver("111")
-    assert livre is not None
-    livre.borrow()
+    trouve = livres.trouver("111")
+    assert isinstance(trouve, Ok)
+    trouve.valeur.borrow()
 
-    livres.mettre_a_jour(livre)
+    livres.mettre_a_jour(trouve.valeur)
 
     relu = livres.trouver("111")
-    assert relu is not None
-    assert not relu.is_available()
+    assert isinstance(relu, Ok)
+    assert not relu.valeur.is_available()
+
+
+def test_mettre_a_jour_rend_le_livre_modifie(livres: LivreRepository) -> None:
+    livres.ajouter(dune())
+    trouve = livres.trouver("111")
+    assert isinstance(trouve, Ok)
+    trouve.valeur.borrow()
+
+    resultat = livres.mettre_a_jour(trouve.valeur)
+
+    assert isinstance(resultat, Ok)
+    assert not resultat.valeur.is_available()
 
 
 def test_modifier_sans_mettre_a_jour_ne_change_rien(livres: LivreRepository) -> None:
     # Détecte un fake qui rend la même instance : SQLite relit une ligne neuve.
     livres.ajouter(dune())
-    livre = livres.trouver("111")
-    assert livre is not None
+    trouve = livres.trouver("111")
+    assert isinstance(trouve, Ok)
 
-    livre.borrow()
+    trouve.valeur.borrow()
 
     relu = livres.trouver("111")
-    assert relu is not None
-    assert relu.is_available()
+    assert isinstance(relu, Ok)
+    assert relu.valeur.is_available()
 
 
 def test_supprimer(livres: LivreRepository) -> None:
     livres.ajouter(dune())
 
-    livres.supprimer("111")
+    assert livres.supprimer("111") == Ok(None)
 
-    assert livres.trouver("111") is None
-
-
-def test_supprimer_un_livre_absent_leve_une_erreur(livres: LivreRepository) -> None:
-    with pytest.raises(LivreInconnuError, match="999"):
-        livres.supprimer("999")
+    assert livres.trouver("111") == Err(LivreAbsent("111"))
 
 
-def test_mettre_a_jour_un_livre_absent_leve_une_erreur(livres: LivreRepository) -> None:
-    with pytest.raises(LivreInconnuError, match="111"):
-        livres.mettre_a_jour(dune())
+def test_supprimer_un_livre_absent_rend_une_erreur(livres: LivreRepository) -> None:
+    assert livres.supprimer("999") == Err(LivreAbsent("999"))
+
+
+def test_mettre_a_jour_un_livre_absent_rend_une_erreur(livres: LivreRepository) -> None:
+    assert livres.mettre_a_jour(dune()) == Err(LivreAbsent("111"))
 
 
 # Le cas d'usage reçoit le repository : unitaire social avec le fake, intégration avec SQLite.
@@ -113,13 +140,29 @@ def test_mettre_a_jour_un_livre_absent_leve_une_erreur(livres: LivreRepository) 
 def test_emprunter_un_livre(livres: LivreRepository) -> None:
     livres.ajouter(dune())
 
-    EmprunterUnLivre(livres).executer("111")
+    resultat = EmprunterUnLivre(livres).executer("111")
 
+    assert isinstance(resultat, Ok)
+    assert not resultat.valeur.is_available()
     relu = livres.trouver("111")
-    assert relu is not None
-    assert not relu.is_available()
+    assert isinstance(relu, Ok)
+    assert not relu.valeur.is_available()
 
 
 def test_emprunter_un_livre_inconnu(livres: LivreRepository) -> None:
-    with pytest.raises(LivreInconnuError):
-        EmprunterUnLivre(livres).executer("999")
+    assert EmprunterUnLivre(livres).executer("999") == Err(LivreAbsent("999"))
+
+
+# Une panne de l'infrastructure devient une valeur, jamais une exception.
+
+
+def test_base_fermee_rend_persistance_indisponible() -> None:
+    connexion = sqlite3.connect(":memory:")
+    creer_schema(connexion)
+    depot = LivreRepositorySqlite(connexion)
+    connexion.close()
+
+    resultat = depot.lister()
+
+    assert isinstance(resultat, Err)
+    assert isinstance(resultat.erreur, PersistanceIndisponible)

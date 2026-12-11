@@ -11,6 +11,7 @@ from bookai.conteneurs.avec_dependency_injector import creer_application
 from bookai.emprunter_un_livre import EmprunterUnLivre
 from bookai.livre_repository import LivreRepository
 from bookai.livre_repository_memoire import LivreRepositoryEnMemoire
+from bookai.resultat import Ok
 from bookai.tarif import CalculateurDePrix
 
 
@@ -68,8 +69,8 @@ def test_punq_injecte_le_repository_dans_le_cas_d_usage() -> None:
     conteneur.resolve(EmprunterUnLivre).executer("111")
 
     relu = conteneur.resolve(LivreRepository).trouver("111")
-    assert relu is not None
-    assert not relu.is_available()
+    assert isinstance(relu, Ok)
+    assert not relu.valeur.is_available()
 
 
 def test_punq_substitue_le_repository_par_le_fake() -> None:

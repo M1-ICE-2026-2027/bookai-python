@@ -2,29 +2,28 @@
 
 import sqlite3
 
-import pytest
-
 from bookai.book import Book
-from bookai.catalogue import LivreInconnuError
-from bookai.livre_repository_sqlite import LivreRepositorySqlite
+from bookai.livre_repository import LivreAbsent
+from bookai.livre_repository_sqlite import LivreRepositorySqlite, creer_schema
+from bookai.resultat import Err, Ok
 from bookai.vsa.emprunter.handler import emprunter
 
 
 def test_emprunter_marque_le_livre_indisponible() -> None:
     connexion = sqlite3.connect(":memory:")
-    livres = LivreRepositorySqlite(connexion)  # crée la table lue par la tranche
+    creer_schema(connexion)  # crée la table lue par la tranche
+    livres = LivreRepositorySqlite(connexion)
     livres.ajouter(Book("Dune", "Herbert", 1965, "111"))
 
-    emprunter(connexion, "111")
+    assert emprunter(connexion, "111") == Ok(None)
 
     relu = livres.trouver("111")
-    assert relu is not None
-    assert not relu.is_available()
+    assert isinstance(relu, Ok)
+    assert not relu.valeur.is_available()
 
 
-def test_emprunter_un_livre_inconnu_leve_une_erreur() -> None:
+def test_emprunter_un_livre_inconnu_rend_une_erreur() -> None:
     connexion = sqlite3.connect(":memory:")
-    LivreRepositorySqlite(connexion)
+    creer_schema(connexion)
 
-    with pytest.raises(LivreInconnuError, match="999"):
-        emprunter(connexion, "999")
+    assert emprunter(connexion, "999") == Err(LivreAbsent("999"))
