@@ -8,6 +8,9 @@ from bookai.catalogue_memoire import CatalogueEnMemoire
 from bookai.catalogue_sqlite import CatalogueSqlite
 from bookai.conteneurs import avec_punq, avec_wireup
 from bookai.conteneurs.avec_dependency_injector import creer_application
+from bookai.emprunter_un_livre import EmprunterUnLivre
+from bookai.livre_repository import LivreRepository
+from bookai.livre_repository_memoire import LivreRepositoryEnMemoire
 from bookai.tarif import CalculateurDePrix
 
 
@@ -56,3 +59,21 @@ def test_wireup_singleton_et_scoped() -> None:
         assert requete1.get(Catalogue) is requete2.get(Catalogue)
         assert requete1.get(CalculateurDePrix) is requete1.get(CalculateurDePrix)
         assert requete1.get(CalculateurDePrix) is not requete2.get(CalculateurDePrix)
+
+
+def test_punq_injecte_le_repository_dans_le_cas_d_usage() -> None:
+    conteneur = avec_punq.creer_conteneur()
+    conteneur.resolve(LivreRepository).ajouter(livre("111"))
+
+    conteneur.resolve(EmprunterUnLivre).executer("111")
+
+    relu = conteneur.resolve(LivreRepository).trouver("111")
+    assert relu is not None
+    assert not relu.is_available()
+
+
+def test_punq_substitue_le_repository_par_le_fake() -> None:
+    conteneur = avec_punq.creer_conteneur()
+    conteneur.register(LivreRepository, LivreRepositoryEnMemoire)
+
+    assert isinstance(conteneur.resolve(LivreRepository), LivreRepositoryEnMemoire)

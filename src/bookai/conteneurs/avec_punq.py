@@ -6,6 +6,9 @@ import punq
 
 from bookai.catalogue import Catalogue
 from bookai.catalogue_sqlite import CatalogueSqlite
+from bookai.emprunter_un_livre import EmprunterUnLivre
+from bookai.livre_repository import LivreRepository
+from bookai.livre_repository_sqlite import LivreRepositorySqlite
 from bookai.tarif import CalculateurDePrix
 
 
@@ -16,4 +19,6 @@ def creer_conteneur(chemin: str = ":memory:") -> punq.Container:
     )
     conteneur.register(Catalogue, CatalogueSqlite, scope=punq.Scope.singleton)
     conteneur.register(CalculateurDePrix)
+    conteneur.register(LivreRepository, LivreRepositorySqlite, scope=punq.Scope.singleton)
+    conteneur.register(EmprunterUnLivre)
     return conteneur
