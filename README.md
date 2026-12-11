@@ -89,3 +89,21 @@ Lire le diff : `git diff feat/prix-sqlite...cours/blocs-5-11-refactoring-catalog
 | commit 2 | 106 | 93 | 13 | 0 |
 
 Les tests des conteneurs sont exclus de la mesure : l'autowiring lit les signatures des constructeurs, que `mutmut` remplace par des enveloppes.
+
+## Branche de cours : bloc 8, Repository
+
+Cette branche prolonge `cours/blocs-5-11-refactoring-catalogue-tarification`. Elle accompagne la section « Repository » du bloc 8,
+le test de contrat du bloc 10 et la tranche VSA du bloc 12.
+Lire le diff : `git diff cours/blocs-5-11-refactoring-catalogue-tarification...cours/bloc-8-repository-livres`.
+
+| Fichier | Ce qu'il montre | Bloc |
+|---------|-----------------|------|
+| `src/bookai/resultat.py` | `Ok`, `Err` et `Resultat` (même définition que la branche du bloc 4) | 3 |
+| `src/bookai/livre_repository.py` | le port `LivreRepository` (`Protocol`) : chaque opération rend un `Resultat`, aucune exception ne sort ; `ajouter` et `mettre_a_jour` rendent le livre enregistré ; erreurs `LivreDejaPresent`, `LivreAbsent`, `PersistanceIndisponible` | 8 |
+| `src/bookai/livre_repository_sqlite.py` | l'adaptateur : schéma, SQL, correspondance ligne ↔ `Book`, traduction de `sqlite3.Error` en `Err` ; `creer_schema` rend aussi un `Resultat` | 8 |
+| `src/bookai/livre_repository_memoire.py` | le fake : un dictionnaire de copies | 10 |
+| `src/bookai/emprunter_un_livre.py` | le cas d'usage qui reçoit le repository par son constructeur | 7, 8 |
+| `src/bookai/composition.py` | `creer_emprunt` : la racine choisit l'adaptateur et crée le schéma au démarrage | 7 |
+| `src/bookai/vsa/emprunter/handler.py` | la même fonctionnalité en tranche VSA, sans repository | 12 |
+| `tests/test_livre_repository_contrat.py` | le test de contrat sur le fake et sur SQLite, dont le test qui détecte un fake partageant ses instances | 10 |
+| `tests/test_vsa_emprunter.py` | la tranche testée sur une vraie base SQLite en mémoire | 12 |
